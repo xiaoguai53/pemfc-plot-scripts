@@ -1,0 +1,37 @@
+# Python environments and caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local assistants/editors
+.workbuddy/
+.codebuddy/
+.idea/
+.vscode/
+
+# Runtime logs and generated outputs
+*.log
+output/
+outputs/
+results/
+figures/
+tables/
+reports/
+
+# Large/generated figures
+*.png
+*.jpg
+*.jpeg
+*.tif
+*.tiff
+*.pdf
+*.svg
+*.eps
+
+# Keep small test data tracked intentionally
+!PEMFC分析/test_data_*.csv
