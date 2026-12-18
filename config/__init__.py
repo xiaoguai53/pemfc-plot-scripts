@@ -34,6 +34,7 @@ from .global_style import (
     NPG_COLORS,
     SCIENCE_COLORS,
     CUSTOM_COLORS,
+    GONG2024_COLORS,
     
     # 尺寸常量
     FIGURE_SIZES,
@@ -52,9 +53,10 @@ __all__ = [
     'NPG_COLORS',
     'SCIENCE_COLORS',
     'CUSTOM_COLORS',
+    'GONG2024_COLORS',
     'FIGURE_SIZES',
     'DPI_PRESETS',
 ]
 
-__version__ = '1.0.0'
+__version__ = '3.0.0'
 __author__ = 'PEMFC_plots'

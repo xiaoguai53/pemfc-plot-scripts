@@ -19,7 +19,8 @@ PEMFC_plots 全局样式配置模块
 """
 
 import matplotlib.pyplot as plt
-from matplotlib import rcParams
+from pathlib import Path
+from matplotlib import cycler, rcParams, rc_params_from_file
 from typing import Dict, Optional
 
 
@@ -230,8 +231,24 @@ def _minimal_style() -> Dict:
     }
 
 
+def _gong_style() -> Dict:
+    """Load only the keys declared by the publication preset."""
+    style = Path(__file__).with_name("gong2024.mplstyle")
+    return dict(rc_params_from_file(str(style), use_default_template=False,
+                                    fail_on_error=True))
+
+
+_gong = _gong_style()
+GONG2024_COLORS = dict(zip(
+    ("blue", "red", "orange", "teal", "purple"),
+    _gong["axes.prop_cycle"].by_key()["color"],
+))
+FIGURE_SIZES['gong2024'] = tuple(_gong['figure.figsize'])
+
+
 # 预设注册表
 STYLE_PRESETS = {
+    'gong2024': _gong_style,
     'nature': _nature_style,
     'science': _science_style,
     'custom': _custom_style,
@@ -250,7 +267,7 @@ def get_preset(preset_name: str = 'nature') -> Dict:
     Parameters
     ----------
     preset_name : str
-        预设名称: 'nature', 'science', 'custom', 'minimal'
+        预设名称: 'gong2024', 'nature', 'science', 'custom', 'minimal'
     
     Returns
     -------
@@ -276,7 +293,7 @@ def get_colors(palette_name: str = 'npg') -> Dict:
     Parameters
     ----------
     palette_name : str
-        调色板名称: 'npg', 'science', 'custom'
+        调色板名称: 'gong2024', 'npg', 'science', 'custom'
     
     Returns
     -------
@@ -284,6 +301,7 @@ def get_colors(palette_name: str = 'npg') -> Dict:
         颜色字典
     """
     palettes = {
+        'gong2024': GONG2024_COLORS,
         'npg': NPG_COLORS,
         'science': SCIENCE_COLORS,
         'custom': CUSTOM_COLORS,
@@ -327,9 +345,9 @@ def apply_style(preset_name: str = 'nature',
     Parameters
     ----------
     preset_name : str
-        预设名称: 'nature', 'science', 'custom', 'minimal'
+        预设名称: 'gong2024', 'nature', 'science', 'custom', 'minimal'
     colors : str, optional
-        调色板名称: 'npg', 'science', 'custom'
+        调色板名称: 'gong2024', 'npg', 'science', 'custom'
     figsize : str, optional
         图表尺寸名称: 'single_column', 'half_page', etc.
     dpi : int, optional
@@ -340,31 +358,22 @@ def apply_style(preset_name: str = 'nature',
     dict
         应用的配置字典（可用于恢复）
     """
-    # 保存原始配置
-    original_config = {k: rcParams[k] for k in rcParams if k in _nature_style()}
-
-    # 应用样式预设
+    # Validate overrides before touching global rcParams. Return all changed keys.
     config = get_preset(preset_name)
-    rcParams.update(config)
-
-    # 覆盖DPI
     if dpi is not None:
-        rcParams['figure.dpi'] = dpi
-
-    # 存储当前颜色和尺寸到rcParams以便后续使用
+        config['figure.dpi'] = dpi
     if colors is not None:
-        color_palette = get_colors(colors)
-        rcParams['_custom_color_palette'] = color_palette
-
+        config['axes.prop_cycle'] = cycler(color=list(get_colors(colors).values()))
     if figsize is not None:
-        rcParams['_custom_figsize'] = get_figure_size(figsize)
-
+        config['figure.figsize'] = get_figure_size(figsize)
+    original_config = {key: rcParams[key] for key in config}
+    rcParams.update(config)
     return original_config
 
 
 def create_figure(preset: str = 'nature',
-                  size: str = 'single_column',
-                  dpi: int = 300,
+                  size: Optional[str] = None,
+                  dpi: Optional[int] = None,
                   subplot_kw: Optional[Dict] = None):
     """
     创建配置好的图表对象
@@ -385,7 +394,10 @@ def create_figure(preset: str = 'nature',
     tuple
         (fig, ax) 图表和坐标轴对象
     """
-    # 应用样式
+    if size is None:
+        size = 'gong2024' if preset == 'gong2024' else 'single_column'
+    if dpi is None:
+        dpi = _gong['figure.dpi'] if preset == 'gong2024' else 300
     apply_style(preset, dpi=dpi)
     
     # 获取尺寸
@@ -397,6 +409,8 @@ def create_figure(preset: str = 'nature',
     else:
         fig, ax = plt.subplots(figsize=fig_size, dpi=dpi, **subplot_kw)
     
+    if preset == 'gong2024':
+        fig._gong2024 = True
     return fig, ax
 
 
@@ -451,11 +465,9 @@ def apply_axes_style(ax,
             spine.set_linewidth(linewidth)
     
     if tick_params:
+        ax.tick_params(which='both', top=True, right=True, direction='in')
         ax.tick_params(
-            which='both',
-            top=True,
-            right=True,
-            direction='in',
+            which='major',
             length=rcParams.get('xtick.major.size', 4),
             width=rcParams.get('xtick.major.width', 0.8)
         )
@@ -467,8 +479,8 @@ def apply_axes_style(ax,
 def save_figure(fig, 
                 filename: str,
                 formats: tuple = ('png', 'pdf'),
-                dpi: int = 300,
-                bbox_inches: str = 'tight',
+                dpi: Optional[int] = None,
+                bbox_inches: Optional[str] = None,
                 transparent: bool = False):
     """
     保存图表到文件
@@ -488,8 +500,11 @@ def save_figure(fig,
     transparent : bool
         是否透明背景
     """
-    import os
-    
+    single = getattr(fig, '_gong2024', False)
+    if dpi is None:
+        dpi = _gong['savefig.dpi'] if single else 300
+    if bbox_inches is None and not single:
+        bbox_inches = 'tight'
     for fmt in formats:
         output_path = f"{filename}.{fmt}"
         fig.savefig(
@@ -522,6 +537,7 @@ __all__ = [
     'NPG_COLORS',
     'SCIENCE_COLORS',
     'CUSTOM_COLORS',
+    'GONG2024_COLORS',
 
     # 尺寸常量
     'FIGURE_SIZES',
@@ -539,7 +555,7 @@ __all__ = [
 if __name__ == '__main__':
     # 测试预设获取
     print("可用预设:", list(STYLE_PRESETS.keys()))
-    print("可用调色板:", list(['npg', 'science', 'custom']))
+    print("可用调色板:", ['gong2024', 'npg', 'science', 'custom'])
     print("可用尺寸:", list(FIGURE_SIZES.keys()))
     
     # 测试颜色获取

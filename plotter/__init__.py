@@ -17,12 +17,14 @@ PEMFC_plots 绘图模块
     fig, ax = plot_temperature(time, temperature)
 """
 
+from .publication import Curve, plot_single, save_single, stack_metrics
 from .polarization_plot import plot_polarization, plot_polarization_comparison
 from .eis_plot import plot_eis, plot_eis_comparison
 from .temperature_plot import plot_temperature, plot_hfr
 from .perturbation_plot import plot_perturbation
 
 __all__ = [
+    'Curve', 'plot_single', 'save_single', 'stack_metrics',
     'plot_polarization',
     'plot_polarization_comparison',
     'plot_eis',
@@ -32,4 +34,4 @@ __all__ = [
     'plot_perturbation',
 ]
 
-__version__ = '1.0.0'
+__version__ = '3.0.0'

@@ -33,5 +33,11 @@ reports/
 *.svg
 *.eps
 
+# Keep private measurement tables out of commits
+*.csv
+*.xlsx
+*.xls
+!examples/synthetic_*.csv
+
 # Keep small test data tracked intentionally
 !PEMFC分析/test_data_*.csv
